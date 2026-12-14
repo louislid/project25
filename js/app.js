@@ -14,6 +14,8 @@ import * as focus from './views/focus.js';
 import * as sobriety from './views/sobriety.js';
 import * as gym from './views/gym.js';
 import * as lock from './views/lock.js';
+import * as coach from './views/coach.js';
+import * as coachDb from './coach/db.js';
 
 
 const TABS = [
@@ -23,8 +25,8 @@ const TABS = [
   { id: 'goals', label: 'Goals', icon: 'goals' },
   { id: 'journal', label: 'Journal', icon: 'journal' },
 ];
-const VIEWS = { today, tasks, track, goals, journal, settings, checkin };
-const MODULES = [today, tasks, track, goals, journal, settings, checkin, onboarding, focus, sobriety, gym, lock];
+const VIEWS = { today, tasks, track, goals, journal, settings, checkin, coach };
+const MODULES = [today, tasks, track, goals, journal, settings, checkin, onboarding, focus, sobriety, gym, lock, coach];
 
 const actions = { closeSheet, confirmYes: runConfirm, toastUndo: runToastUndo, go: el => go(el.dataset.to) };
 const forms = {};
@@ -78,7 +80,7 @@ export function render() {
   main.dataset.view = c.route.view + c.route.params.join('/');
   if (viewChanged) { window.scrollTo(0, 0); main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); }
   else window.scrollTo(0, scroll);
-  const activeTab = c.route.view === 'checkin' || c.route.view === 'settings' ? 'today' : c.route.view;
+  const activeTab = ['checkin', 'settings', 'coach'].includes(c.route.view) ? 'today' : c.route.view;
   nav.innerHTML = TABS.map(t => `<a href="#/${t.id}" class="tab ${t.id === activeTab ? 'on' : ''}" ${t.id === activeTab ? 'aria-current="page"' : ''}>
       ${icon(t.icon)}<span>${t.label}</span></a>`).join('');
   focus.renderOverlay();
@@ -144,6 +146,7 @@ export function start() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
   setInterval(checkDayRollover, 60000);
   render();
+  coachDb.load().then(() => { if (!sheetOpen()) render(); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW registration failed', err));
   }

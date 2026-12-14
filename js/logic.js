@@ -27,7 +27,7 @@ export const DASHBOARD_CARDS = [
   { id: 'upcoming', name: 'Upcoming tasks' },
   { id: 'journal', name: 'Quick journal' },
   { id: 'week', name: 'Weekly overview' },
-  { id: 'coach', name: 'Ask 25 (coming soon)' },
+  { id: 'coach', name: 'Ask 25 coach' },
 ];
 
 export const MAX_PRIORITIES = 3;

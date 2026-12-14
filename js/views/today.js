@@ -7,6 +7,7 @@ import * as F from '../fitness.js';
 import * as I from '../insights.js';
 import { quickMood } from './journal.js';
 import { logButtons } from './gym.js';
+import { card as coachCard } from './coach.js';
 
 function header(c) {
   const { s, now } = c;
@@ -142,12 +143,7 @@ const CARDS = {
     </section>`;
   },
 
-  coach() {
-    return `<section class="card coach" data-card="coach">
-      <div class="card-head"><h3>${icon('spark')} Ask 25</h3><span class="badge">Phase 3</span></div>
-      <p class="muted small">Your AI coach isn't built yet. It will only ever read your data with your permission. Nothing is sent anywhere today.</p>
-    </section>`;
-  },
+  coach(c) { return coachCard(c); },
 };
 
 function lowEnergy(c) {

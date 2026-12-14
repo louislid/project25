@@ -1,10 +1,11 @@
 // Offline support: cache the app shell. Bump VERSION on every release so phones pick up updates.
-const VERSION = 'p25-v2.0.0';
+const VERSION = 'p25-v3.0.0';
 const SHELL = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './js/app.js', './js/store.js', './js/logic.js', './js/dates.js', './js/ui.js', './js/sobriety.js', './js/fitness.js', './js/insights.js',
   './js/views/today.js', './js/views/tasks.js', './js/views/track.js', './js/views/goals.js',
-  './js/views/journal.js', './js/views/settings.js', './js/views/checkin.js', './js/views/onboarding.js', './js/views/focus.js', './js/views/sobriety.js', './js/views/gym.js', './js/views/lock.js',
+  './js/views/journal.js', './js/views/settings.js', './js/views/checkin.js', './js/views/onboarding.js', './js/views/focus.js', './js/views/sobriety.js', './js/views/gym.js', './js/views/lock.js', './js/views/coach.js',
+  './js/coach/core.js', './js/coach/context.js', './js/coach/db.js', './js/coach/client.js',
   './icons/icon.svg', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png',
 ];
 
