@@ -110,7 +110,7 @@ await step('tasks: recurring task rolls forward when completed', async () => {
 await step('dashboard: habits and gym log persist', async () => {
   await go('today');
   await p.click('[data-card=habits] [data-act=toggleHabit] >> nth=0');
-  await p.click('[data-card=gym] [data-act=toggleHabit]');
+  await p.click('[data-card=gym] [data-act=logGym]');
   await reload();
   assert.equal(await text('[data-test=habits-count]'), '1/2');
   assert.equal(await text('[data-test=gym-count]'), '1/3');
@@ -121,7 +121,7 @@ await step('dashboard: mood and quick journal', async () => {
   await p.fill('[data-form=quickJournal] textarea', 'First day. Feeling hopeful.');
   await p.click('[data-form=quickJournal] button');
   const s = await state();
-  assert.equal(s.checkins['2026-12-14'].mood, 4);
+  assert.equal(s.moodLog[s.moodLog.length - 1].mood, 4);
   assert.equal(s.journal[0].text, 'First day. Feeling hopeful.');
   await shot('01-today-light');
 });
@@ -129,7 +129,8 @@ await step('dashboard: mood and quick journal', async () => {
 await step('check-ins: morning priorities sync to tasks; evening saved', async () => {
   await go('checkin/morning');
   await p.click('[data-chip=sleep][data-value="4"]');
-  // p0..p2 are prefilled with existing priorities; replace the second
+  // p0..p2 are prefilled with existing priorities (in a collapsed section); replace the second
+  await p.click('details.reflect summary');
   await p.fill('input[name=p1]', 'Call the bank');
   await p.fill('textarea[name=commitments]', 'No alcohol. Gym.');
   await p.click('text=Save check-in');
@@ -139,7 +140,8 @@ await step('check-ins: morning priorities sync to tasks; evening saved', async (
   assert.equal(s.tasks.filter(t => t.priority === '2026-12-14' && !t.done).length, 3);
   await go('checkin/evening');
   await p.click('[data-chip=kept][data-value=partly]');
-  await p.fill('input[name=proud]', 'Went to the gym');
+  await p.click('details.reflect summary');
+  await p.fill('textarea[name=proud]', 'Went to the gym');
   await p.click('text=Save check-in');
   s = await state();
   assert.equal(s.checkins['2026-12-14'].evening.kept, 'partly');
@@ -190,7 +192,7 @@ await step('sobriety: 10 days later streak = 10, setback keeps totals, delete se
   await p.click('[data-tracker=alcohol] [data-act=editTracker]');
   await p.fill('.sheet input[name=weeklySpend]', '70');
   await p.click('.sheet button.primary');
-  await p.click('[data-tracker=alcohol] [data-act=logSetback]');
+  await p.click('[data-tracker=alcohol] [data-act=logUse]');
   await p.fill('.sheet input[name=date]', '2026-12-20');
   await p.fill('.sheet input[name=trigger]', 'Work drinks');
   await p.click('.sheet button.primary');
@@ -199,8 +201,9 @@ await step('sobriety: 10 days later streak = 10, setback keeps totals, delete se
   assert.equal(await text('[data-test=total-alcohol]'), '9');
   assert.equal(await text('[data-test=saved-alcohol]'), '£90');
   await shot('03-sobriety');
-  await p.click('[data-tracker=alcohol] [data-act=setbackHistory]');
-  await p.click('.sheet [data-act=deleteSetback]');
+  await p.click('[data-tracker=alcohol] [data-act=sobrietyHistory]');
+  await p.click('.sheet [data-act=editEvent]');
+  await p.click('.sheet [data-act=deleteEvent]');
   await reload();
   assert.equal(await text('[data-test=current-alcohol]'), '10 days');
 });

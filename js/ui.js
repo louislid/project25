@@ -134,3 +134,54 @@ export function handleChip(el) {
   else { el.classList.add('on'); el.setAttribute('aria-checked', 'true'); hidden.value = el.dataset.value; }
   hidden.dispatchEvent(new Event('change', { bubbles: true }));
 }
+
+// ---------- Month calendar (Monday first) ----------
+// cell(dateKey) returns { cls, act, title } for each day.
+export function calendar(month, cell, { navAct, navData = '' } = {}) {
+  const [y, m] = month.split('-').map(Number);
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+  const name = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+  const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+  let cells = '';
+  for (let i = 0; i < lead; i++) cells += '<span class="cal-cell blank"></span>';
+  for (let d = 1; d <= days; d++) {
+    const k = `${month}-${String(d).padStart(2, '0')}`;
+    const c = cell(k) || {};
+    cells += `<${c.act ? 'button' : 'span'} class="cal-cell ${c.cls || ''}" ${c.act ? `data-act="${c.act}" data-day="${k}"` : ''} ${c.title ? `title="${esc(c.title)}"` : ''} data-date="${k}"><span>${d}</span></${c.act ? 'button' : 'span'}>`;
+  }
+  return `<div class="cal">
+    <div class="cal-head">
+      <button class="icon-btn small" data-act="${navAct}" data-month="${prev}" ${navData} aria-label="Previous month">${icon('back')}</button>
+      <b>${name}</b>
+      <button class="icon-btn small" data-act="${navAct}" data-month="${next}" ${navData} aria-label="Next month">${icon('chev')}</button>
+    </div>
+    <div class="cal-grid">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<span class="cal-dow">${x}</span>`).join('')}${cells}</div>
+  </div>`;
+}
+
+// Simple bar chart. values: [{ label, value (0..max) | null, cls }]
+export function bars(values, max, { height = 72 } = {}) {
+  return `<div class="bars" style="grid-template-columns:repeat(${values.length},1fr);gap:${values.length > 14 ? 3 : 8}px">${values.map(v => `<div class="bar-col ${v.cls || ''}">
+    <div class="bar" style="height:${height}px"><div class="bar-fill" style="height:${v.value == null ? 0 : Math.round(Math.min(1, v.value / max) * 100)}%"></div></div>
+    <span class="bar-day">${esc(v.label)}</span></div>`).join('')}</div>`;
+}
+
+export function sparkline(points, { w = 280, h = 56 } = {}) {
+  if (points.length < 2) return '';
+  const min = Math.min(...points), max = Math.max(...points);
+  const span = max - min || 1;
+  const xy = points.map((p, i) => `${(i / (points.length - 1) * (w - 8) + 4).toFixed(1)},${(h - 4 - (p - min) / span * (h - 8)).toFixed(1)}`);
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${xy.join(' ')}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+// 1-5 scale picker used for energy, stress, motivation.
+export function scaleChips(name, value, low, high) {
+  return `<div class="scale">${chips(name, [1, 2, 3, 4, 5].map(n => [n, String(n)]), value)}<div class="scale-ends tiny muted"><span>${esc(low)}</span><span>${esc(high)}</span></div></div>`;
+}
+
+export function celebrate(title, text) {
+  openSheet('', `<div class="celebrate"><div class="celebrate-ring">${icon('check')}</div><h2>${esc(title)}</h2><p class="muted">${esc(text)}</p>
+    <button class="btn primary" data-act="closeSheet">Thanks</button></div>`);
+}

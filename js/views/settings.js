@@ -2,8 +2,16 @@ import { esc, icon, toast, confirmSheet, chips } from '../ui.js';
 import { formatShortYear, isKey, diffDays, todayKey } from '../dates.js';
 import * as L from '../logic.js';
 import * as store from '../store.js';
+import * as lock from './lock.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '2.0.0';
+
+const CATEGORIES = [
+  ['journal', 'Journal entries'],
+  ['mood', 'Mood and check-ins'],
+  ['substances', 'Substance logs (trackers stay)'],
+  ['gym', 'Workouts, routines and bodyweight'],
+];
 
 export function render(c) {
   const s = c.s.settings;
@@ -52,10 +60,18 @@ export function render(c) {
       <button class="btn ghost danger-text" data-act="deleteAll">Delete all data</button>
     </div></section>
 
+  <section class="card"><h3>${icon('lock', 'tiny-ic')} Privacy</h3>
+    <div class="row"><span class="grow small">App lock (PIN)</span>
+      ${lock.isEnabled() ? '<button class="btn ghost small" data-act="disableLock">Turn off</button>' : '<button class="btn soft small" data-act="setupLock">Set up</button>'}</div>
+    <p class="tiny muted">Project 25 sends no notifications and shares nothing. Sensitive entries never leave this device.</p>
+    <div class="field"><span>Delete one kind of data</span>
+      <div class="chips">${CATEGORIES.map(([k, l]) => `<button class="chip" data-act="deleteCategory" data-cat="${k}">${l}</button>`).join('')}</div></div>
+  </section>
+
   <section class="card about"><h3>About</h3>
-    <p class="small">Project 25 v${APP_VERSION} · Phase 1</p>
-    <p class="tiny muted">Working now: dashboard, countdown, roadmap and goals, sobriety, habits, tasks, focus timer, check-ins, journal, backup.<br>
-    Planned: fitness, finances, career, projects, life admin (Phase 2) · Ask 25 coach (Phase 3) · reminders, analytics (Phase 4).</p>
+    <p class="small">Project 25 v${APP_VERSION} · Phase 2</p>
+    <p class="tiny muted">Working now: dashboard, countdown, roadmap and goals, sobriety and substance tracking, gym and bodyweight, habits, tasks, focus timer, check-ins, mood tracking, journal with search, calendar and trends, app lock, backup.<br>
+    Planned: finances, career, projects, life admin · Ask 25 coach (Phase 3, needs your approval) · reminders and deeper analytics.</p>
     <p class="tiny muted">Not a medical or therapy service. If you are struggling, speak to your GP or call Samaritans on 116 123 (free, 24/7).</p>
   </section>`;
 }
@@ -107,12 +123,24 @@ export const actions = {
       el.value = '';
       let preview;
       try { preview = L.normalise(JSON.parse(text), c.today); } catch (err) { toast(err.message.includes('JSON') ? 'That file is not a valid backup.' : err.message); return; }
-      confirmSheet('Restore backup?', `This replaces everything on this device with the backup (${preview.tasks.length} tasks, ${preview.journal.length} journal entries, ${preview.habits.length} habits). You can undo this once.`, 'Restore', () => {
+      confirmSheet('Restore backup?', `This replaces everything on this device with the backup (${preview.tasks.length} tasks, ${preview.journal.length} journal entries, ${preview.workouts.length} gym sessions, ${preview.substanceLog.length} substance log entries). You can undo this once.`, 'Restore', () => {
         try { store.restoreJSON(text, todayKey()); toast('Backup restored'); c.go('today'); } catch (err) { toast(err.message); }
       }, { danger: false });
     });
   },
   undoRestore(el, e, c) { store.undoRestore(c.today); toast('Restore undone'); c.render(); },
+  deleteCategory(el, e, c) {
+    const [k, label] = CATEGORIES.find(x => x[0] === el.dataset.cat);
+    confirmSheet(`Delete ${label.toLowerCase()}?`, 'This permanently removes them from this device. Everything else stays. Export a backup first if you might want them back.', 'Delete', () => {
+      c.update(s => {
+        if (k === 'journal') s.journal = [];
+        if (k === 'mood') { s.moodLog = []; s.checkins = {}; }
+        if (k === 'substances') s.substanceLog = [];
+        if (k === 'gym') { s.workouts = []; s.routines = []; s.bodyweight = []; s.restDays = []; }
+      });
+      toast('Deleted');
+    }, { typed: 'DELETE' });
+  },
   deleteAll(el, e, c) {
     confirmSheet('Delete all data?', 'This permanently removes every task, habit, journal entry and check-in from this device. Export a backup first if you might want it back.', 'Delete everything', () => {
       store.deleteAll(todayKey()); toast('All data deleted'); c.go('today');

@@ -2,6 +2,11 @@ import { esc, icon, plural, money, ring, toast } from '../ui.js';
 import { formatLong, greeting, relativeLabel, dayInitial, diffDays, formatShort } from '../dates.js';
 import * as L from '../logic.js';
 import { taskRow } from './tasks.js';
+import * as S from '../sobriety.js';
+import * as F from '../fitness.js';
+import * as I from '../insights.js';
+import { quickMood } from './journal.js';
+import { logButtons } from './gym.js';
 
 function header(c) {
   const { s, now } = c;
@@ -61,10 +66,20 @@ const CARDS = {
     return `<a class="card tap" href="#/track/sobriety" data-card="sobriety">
       <div class="card-head"><h3>Free from</h3>${icon('chev', 'muted')}</div>
       <div class="sober-grid">${list.map(t => {
-        const st = L.sobrietyStats(t, c.today);
+        const st = S.trackerStats(c.s, t, c.today);
+        const sub = st.notStarted ? 'Not started' : st.next ? `Next: ${st.next} days` : `${plural(st.soberDays, 'day')} total`;
         return `<div class="sober-cell" data-test="streak-${esc(t.id)}"><p class="sober-num">${st.current}</p>
-          <p class="sober-name">${esc(t.name)}</p><p class="tiny muted">${st.notStarted ? 'Not started' : `${plural(st.soberDays, 'day')} total`}</p></div>`;
+          <p class="sober-name">${esc(t.name)}</p><p class="tiny muted">${sub}</p></div>`;
       }).join('')}</div></a>`;
+  },
+
+  achievements(c) {
+    const list = I.achievements(c.s, c.today, 14).slice(0, 3);
+    if (!list.length) return '';
+    return `<section class="card" data-card="achievements">
+      <div class="card-head"><h3>Recent wins</h3><span class="muted small">Last 14 days</span></div>
+      <ul class="list">${list.map(a => `<li class="row ach"><span class="ach-dot k-${a.kind}">${icon('check')}</span><span class="row-title grow">${esc(a.text)}</span><span class="tiny muted">${relativeLabel(a.date, c.today)}</span></li>`).join('')}</ul>
+    </section>`;
   },
 
   habits(c) {
@@ -81,26 +96,16 @@ const CARDS = {
   },
 
   gym(c) {
-    const g = L.gymHabit(c.s);
-    if (!g) return '';
-    const n = L.weekCount(c.s, g.id, c.today);
-    const doneToday = L.isDone(c.s, g.id, c.today);
+    const target = c.s.settings.gymTarget;
+    const n = F.weekSessions(c.s, c.today);
     return `<section class="card" data-card="gym">
-      <div class="card-head"><h3>Gym this week</h3><span class="count" data-test="gym-count">${n}/${g.target}</span></div>
-      <div class="dots">${Array.from({ length: Math.max(g.target, n) }, (_, i) => `<span class="dot ${i < n ? 'on' : ''}"></span>`).join('')}</div>
-      <button class="btn ${doneToday ? 'ghost' : 'soft'} small" data-act="toggleHabit" data-id="${g.id}" data-day="${c.today}">
-        ${doneToday ? 'Logged today · undo' : `${icon('plus')} Log today's session`}</button>
+      <div class="card-head"><h3>Gym this week</h3><a href="#/track/gym" class="count" data-test="gym-count">${n}/${target}</a></div>
+      <div class="dots">${Array.from({ length: Math.max(target, n) }, (_, i) => `<span class="dot ${i < n ? 'on' : ''}"></span>`).join('')}</div>
+      ${logButtons(c)}
     </section>`;
   },
 
-  mood(c) {
-    const m = L.currentMood(c.s, c.today);
-    return `<section class="card" data-card="mood">
-      <div class="card-head"><h3>How are you feeling?</h3>${m ? `<span class="muted small">${L.MOODS[m - 1]}</span>` : ''}</div>
-      <div class="mood-row">${L.MOODS.map((label, i) => `<button class="mood ${m === i + 1 ? 'on' : ''}" data-act="setMood" data-v="${i + 1}" aria-pressed="${m === i + 1}">
-        <span class="mood-dot m${i + 1}"></span><span>${label}</span></button>`).join('')}</div>
-    </section>`;
-  },
+  mood(c) { return quickMood(c); },
 
   upcoming(c) {
     const g = L.taskGroups(c.s, c.today);
@@ -124,7 +129,6 @@ const CARDS = {
 
   week(c) {
     const w = L.weekOverview(c.s, c.today);
-    const gym = L.gymHabit(c.s);
     const done = w.filter(d => !d.future);
     const avg = done.length ? Math.round(done.reduce((a, d) => a + d.ratio, 0) / done.length * 100) : 0;
     return `<section class="card" data-card="week">
@@ -134,7 +138,7 @@ const CARDS = {
         <span class="bar-day">${dayInitial(d.date)}</span>
         <span class="bar-marks">${d.gym ? '<i class="mk gym" title="Gym"></i>' : ''}${d.checkin ? '<i class="mk ci" title="Check-in"></i>' : ''}</span>
       </div>`).join('')}</div>
-      <p class="tiny muted legend"><i class="mk gym"></i> ${gym ? 'Gym' : ''} <i class="mk ci"></i> Check-in</p>
+      <p class="tiny muted legend"><i class="mk gym"></i> Gym <i class="mk ci"></i> Check-in</p>
     </section>`;
   },
 
@@ -185,14 +189,6 @@ export const actions = {
       const list = s.habitLog[day] || [];
       s.habitLog[day] = list.includes(id) ? list.filter(x => x !== id) : [...list, id];
       if (!s.habitLog[day].length) delete s.habitLog[day];
-    });
-  },
-  setMood(el, e, c) {
-    const v = Number(el.dataset.v);
-    c.update(s => {
-      const ci = s.checkins[c.today] = s.checkins[c.today] || {};
-      if (ci.mood === v) delete ci.mood; else ci.mood = v;
-      if (!Object.keys(ci).length) delete s.checkins[c.today];
     });
   },
 };

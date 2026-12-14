@@ -3,6 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as D from '../js/dates.js';
 import * as L from '../js/logic.js';
+import * as S from '../js/sobriety.js';
+import * as F from '../js/fitness.js';
+import * as I from '../js/insights.js';
+import fs from 'node:fs';
 
 test('date maths', () => {
   assert.equal(D.diffDays('2026-12-14', '2027-07-24'), 222);
@@ -47,47 +51,131 @@ test('milestones', () => {
   assert.equal(m[1].reached, false);
 });
 
-test('sobriety: streaks, setbacks keep cumulative totals, money saved', () => {
-  const t = { id: 'alcohol', start: '2026-12-14', weeklySpend: 70, setbacks: [] };
-  let s = L.sobrietyStats(t, '2026-12-14');
+test('sobriety: streaks, setbacks keep cumulative totals, money saved, milestones', () => {
+  const t = { id: 'alcohol', start: '2026-12-14', weeklySpend: 70 };
+  let uses = [];
+  let s = S.stats(t, uses, '2026-12-14');
   assert.equal(s.current, 0); assert.equal(s.soberDays, 0);
-  s = L.sobrietyStats(t, '2026-12-24');
+  s = S.stats(t, uses, '2026-12-24');
   assert.equal(s.current, 10); assert.equal(s.soberDays, 10); assert.equal(s.saved, 100);
-  // Setback on 20 Dec (day 7)
-  t.setbacks.push({ id: 'a', date: '2026-12-20' });
-  s = L.sobrietyStats(t, '2026-12-24');
-  assert.equal(s.current, 3);       // 21, 22, 23 complete
-  assert.equal(s.soberDays, 9);     // only the setback day removed
-  assert.equal(s.longest, 6);       // 14..19
-  assert.equal(s.setbackCount, 1);
-  assert.equal(s.saved, 90);
-  // Setback today: streak 0, today not counted against totals until it ends
-  t.setbacks.push({ id: 'b', date: '2026-12-24' });
-  s = L.sobrietyStats(t, '2026-12-24');
-  assert.equal(s.current, 0); assert.equal(s.soberDays, 9); assert.equal(s.setbackCount, 2);
-  s = L.sobrietyStats(t, '2026-12-26');
+  assert.deepEqual(s.earned, [7]); assert.equal(s.next, 14);
+  uses = ['2026-12-20'];
+  s = S.stats(t, uses, '2026-12-24');
+  assert.equal(s.current, 3); assert.equal(s.soberDays, 9); assert.equal(s.longest, 6);
+  assert.equal(s.useDays, 1); assert.equal(s.saved, 90);
+  assert.deepEqual(s.earned, [], '6-day run has not earned 7');
+  uses = ['2026-12-20', '2026-12-24'];
+  s = S.stats(t, uses, '2026-12-24');
+  assert.equal(s.current, 0); assert.equal(s.soberDays, 9); assert.equal(s.useDays, 2);
+  s = S.stats(t, uses, '2026-12-26');
   assert.equal(s.current, 1); assert.equal(s.soberDays, 10);
-  // Duplicate setbacks on same day count once; future start not started
-  t.setbacks.push({ id: 'c', date: '2026-12-24' });
-  assert.equal(L.sobrietyStats(t, '2026-12-26').setbackCount, 2);
-  assert.equal(L.sobrietyStats({ ...t, start: '2027-01-01' }, '2026-12-26').notStarted, true);
+  assert.equal(S.stats({ ...t, start: '2027-01-01' }, uses, '2026-12-26').notStarted, true);
+  // Milestone earned once is kept after a later setback
+  const long = S.stats(t, ['2027-01-20'], '2027-01-25');
+  assert.equal(long.longest, 37); assert.deepEqual(long.earned, [7, 14, 30]); assert.equal(long.current, 4);
+  assert.deepEqual(S.milestoneDates(long).map(m => m.date), ['2026-12-21', '2026-12-28', '2027-01-13']);
+  // Full year
+  assert.deepEqual(S.stats(t, [], '2027-12-14').earned, S.SOBER_MILESTONES);
 });
 
-test('habits: daily progress, weekly gym count, streaks', () => {
+test('sobriety: substanceLog helpers', () => {
   const st = L.defaultState('2026-12-14');
-  st.habitLog['2026-12-14'] = ['h-gym', 'h-water'];
+  st.substanceLog = [
+    { id: '1', trackerId: 'cannabis', kind: 'use', date: '2026-12-15', at: '2026-12-15T20:00:00Z', trigger: 'Boredom' },
+    { id: '2', trackerId: 'cannabis', kind: 'use', date: '2026-12-15', at: '2026-12-15T22:00:00Z', trigger: 'boredom ' },
+    { id: '3', trackerId: 'cannabis', kind: 'craving', date: '2026-12-16', at: '2026-12-16T20:00:00Z', resisted: true, trigger: 'Stress' },
+    { id: '4', trackerId: 'alcohol', kind: 'use', date: '2026-12-16', at: '2026-12-16T20:00:00Z' },
+  ];
+  assert.deepEqual(S.useDates(st, 'cannabis'), ['2026-12-15']);
+  assert.equal(S.weekUseDays(st, 'cannabis', '2026-12-17'), 1);
+  assert.equal(S.weekUseDays(st, 'cannabis', '2026-12-21'), 0);
+  const c = S.cravingStats(st, 'cannabis', '2026-12-17');
+  assert.equal(c.cravings, 1); assert.equal(c.resisted, 1);
+  assert.deepEqual(c.topTriggers[0], { trigger: 'boredom', count: 2 });
+});
+
+test('habits: daily progress, streaks', () => {
+  const st = L.defaultState('2026-12-14');
+  st.habitLog['2026-12-14'] = ['h-water'];
   st.habitLog['2026-12-15'] = ['h-water', 'h-bed'];
-  st.habitLog['2026-12-16'] = ['h-gym', 'h-water'];
+  st.habitLog['2026-12-16'] = ['h-water'];
   assert.deepEqual(L.dailyProgress(st, '2026-12-15'), { done: 2, total: 2 });
-  assert.equal(L.weekCount(st, 'h-gym', '2026-12-16'), 2);
-  assert.equal(L.weekCount(st, 'h-gym', '2026-12-21'), 0); // new week
   assert.equal(L.habitStreak(st, 'h-water', '2026-12-16'), 3);
-  assert.equal(L.habitStreak(st, 'h-water', '2026-12-17'), 3); // today not ticked yet
+  assert.equal(L.habitStreak(st, 'h-water', '2026-12-17'), 3);
   assert.equal(L.habitStreak(st, 'h-water', '2026-12-18'), 0);
+  st.workouts = [{ id: 'w', date: '2026-12-14', at: '2026-12-14T18:00:00Z', exercises: [] }];
   const w = L.weekOverview(st, '2026-12-16');
-  assert.equal(w.length, 7);
-  assert.equal(w[0].ratio, 0.5);
-  assert.equal(w[3].future, true);
+  assert.equal(w.length, 7); assert.equal(w[0].ratio, 0.5); assert.equal(w[0].gym, true); assert.equal(w[3].future, true);
+});
+
+test('gym: weekly/monthly counts, target streak, PBs, bodyweight', () => {
+  const st = L.defaultState('2026-12-01');
+  const W = (date, ex = []) => ({ id: date + Math.random(), date, at: `${date}T18:00:00Z`, exercises: ex, note: '', minutes: null, routineId: null });
+  st.workouts = ['2026-12-01', '2026-12-02', '2026-12-04', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-14', '2026-12-14'].map(d => W(d));
+  assert.equal(F.weekSessions(st, '2026-12-14'), 1, 'two workouts same day = one session');
+  assert.equal(F.weekSessions(st, '2026-12-10'), 3);
+  assert.equal(F.monthSessions(st, '2026-12-14'), 7);
+  assert.equal(F.targetStreak(st, '2026-12-14'), 2, 'current week in progress does not break it');
+  assert.equal(F.targetStreak(st, '2026-12-22'), 0);
+  st.workouts.push(W('2026-12-15', [{ id: 'a', name: 'Bench press', sets: [{ reps: 8, weight: 60 }, { reps: 5, weight: 70 }] }]));
+  st.workouts.push(W('2026-12-17', [{ id: 'b', name: 'bench press ', sets: [{ reps: 6, weight: 70 }, { reps: 10, weight: 50 }] }]));
+  st.workouts.push(W('2026-12-18', [{ id: 'c', name: 'Squat', sets: [{ reps: 5, weight: 80 }] }]));
+  const pbs = F.personalBests(st);
+  const bench = pbs.find(p => p.name.toLowerCase() === 'bench press');
+  assert.equal(bench.weight, 70); assert.equal(bench.reps, 6); assert.equal(bench.date, '2026-12-17');
+  assert.ok(bench.previous);
+  assert.equal(F.volume(st.workouts.find(w => w.date === '2026-12-15')), 830);
+  st.bodyweight = [{ id: '1', date: '2026-11-01', kg: 82 }, { id: '2', date: '2026-11-20', kg: 81 }, { id: '3', date: '2026-12-14', kg: 79.5 }];
+  const bw = F.bodyweightSummary(st, '2026-12-14');
+  assert.equal(bw.latest.kg, 79.5); assert.equal(bw.change30, -1.5);
+  assert.deepEqual(F.exerciseNames(st), ['bench press', 'Squat'], 'names de-duplicated ignoring case');
+});
+
+test('wellbeing: trends, achievements, timeline', () => {
+  const st = L.defaultState('2026-12-14');
+  st.settings.gymTarget = 2;
+  st.moodLog = [
+    { id: 'a', date: '2026-12-14', at: '2026-12-14T09:00:00Z', mood: 2, energy: 2, stress: 4, tags: [], note: '' },
+    { id: 'b', date: '2026-12-14', at: '2026-12-14T18:00:00Z', mood: 4, energy: 4, stress: 2, tags: [], note: '' },
+  ];
+  st.checkins['2026-12-15'] = { morning: { sleep: 4, mood: 3, energy: 3, at: '2026-12-15T08:00:00Z' } };
+  assert.equal(I.daySummary(st, '2026-12-14').mood, 3);
+  const tr = I.trend(st, '2026-12-15', 7);
+  assert.equal(tr.logged, 2); assert.equal(tr.mood, 3); assert.equal(tr.sleep, 4);
+  st.workouts = ['2026-12-14', '2026-12-16'].map(d => ({ id: d, date: d, at: `${d}T18:00:00Z`, exercises: [] }));
+  st.goals = [{ id: 'g', title: 'Join a gym', done: true, doneAt: '2026-12-16', steps: [] }];
+  const ach = I.achievements(st, '2026-12-22');
+  assert.ok(ach.some(a => a.kind === 'sobriety' && a.text.includes('7 days') && a.date === '2026-12-21'));
+  assert.ok(ach.some(a => a.kind === 'gym' && a.date === '2026-12-16'));
+  assert.ok(ach.some(a => a.kind === 'goal'));
+  const tl = I.timeline(st, { from: '2026-12-14', to: '2026-12-15', categories: ['mood'] });
+  assert.deepEqual(tl.map(r => r.type), ['mood', 'mood', 'checkin.morning']);
+  assert.ok(I.timeline(st, { categories: ['gym'] }).every(r => r.category === 'gym'));
+});
+
+test('migration: Phase 1 backup upgrades to v2 without losing anything', () => {
+  const v1 = JSON.parse(fs.readFileSync(new URL('./fixtures/phase1-backup.json', import.meta.url)));
+  const v2 = L.normalise(v1, '2026-12-24');
+  assert.equal(v2.schemaVersion, 2);
+  assert.equal(v2.settings.name, 'Alex');
+  assert.equal(v2.settings.gymTarget, 3);
+  assert.ok(!v2.habits.some(h => h.id === 'h-gym'), 'gym habit became workouts');
+  assert.deepEqual(v2.workouts.map(w => w.date), ['2026-12-14']);
+  assert.deepEqual(v2.habitLog['2026-12-14'], ['h-water']);
+  assert.deepEqual(v2.substanceLog.map(e => [e.trackerId, e.kind, e.date, e.trigger]), [['alcohol', 'use', '2026-12-20', 'Work drinks']]);
+  assert.equal(v2.moodLog[0].mood, 4);
+  assert.equal(v2.checkins['2026-12-14'].mood, undefined);
+  assert.equal(v2.checkins['2026-12-14'].evening.proud, 'Went to the gym');
+  assert.equal(v2.tasks.length, v1.tasks.length);
+  assert.equal(v2.journal.length, v1.journal.length);
+  assert.equal(v2.goals.length, v1.goals.length);
+  assert.equal(v2.sobriety[0].weeklySpend, 70);
+  assert.equal(v2.sobriety[0].mode, 'abstain');
+  assert.ok(v2.settings.dashboardOrder.indexOf('achievements') === v2.settings.dashboardOrder.indexOf('sobriety') + 1);
+  // Stats survive migration
+  assert.equal(S.trackerStats(v2, v2.sobriety[0], '2026-12-24').soberDays, 9);
+  // Idempotent: normalising again changes nothing
+  assert.deepEqual(L.normalise(JSON.parse(JSON.stringify(v2)), '2026-12-24'), v2);
 });
 
 test('tasks: priorities capped at 3, recurrence, overdue, low energy', () => {

@@ -11,8 +11,10 @@ import * as settings from './views/settings.js';
 import * as checkin from './views/checkin.js';
 import * as onboarding from './views/onboarding.js';
 import * as focus from './views/focus.js';
+import * as sobriety from './views/sobriety.js';
+import * as gym from './views/gym.js';
+import * as lock from './views/lock.js';
 
-export const VERSION = '1.0.0';
 
 const TABS = [
   { id: 'today', label: 'Today', icon: 'today' },
@@ -22,7 +24,7 @@ const TABS = [
   { id: 'journal', label: 'Journal', icon: 'journal' },
 ];
 const VIEWS = { today, tasks, track, goals, journal, settings, checkin };
-const MODULES = [today, tasks, track, goals, journal, settings, checkin, onboarding, focus];
+const MODULES = [today, tasks, track, goals, journal, settings, checkin, onboarding, focus, sobriety, gym, lock];
 
 const actions = { closeSheet, confirmYes: runConfirm, toastUndo: runToastUndo, go: el => go(el.dataset.to) };
 const forms = {};
@@ -80,6 +82,8 @@ export function render() {
   nav.innerHTML = TABS.map(t => `<a href="#/${t.id}" class="tab ${t.id === activeTab ? 'on' : ''}" ${t.id === activeTab ? 'aria-current="page"' : ''}>
       ${icon(t.icon)}<span>${t.label}</span></a>`).join('');
   focus.renderOverlay();
+  lock.render();
+  if (!lock.needsUnlock() && !sheetOpen()) sobriety.checkCelebrations(c);
 }
 
 function onClick(e) {
@@ -90,7 +94,10 @@ function onClick(e) {
   const fn = actions[el.dataset.act];
   if (!fn) { console.warn('No action', el.dataset.act); return; }
   if (el.tagName === 'A' || el.tagName === 'BUTTON') e.preventDefault();
-  try { fn(el, e, ctx()); } catch (err) { console.error(err); toast('Something went wrong. Your data is safe.'); }
+  try {
+    const r = fn(el, e, ctx());
+    if (r && r.catch) r.catch(err => { console.error(err); toast('Something went wrong. Your data is safe.'); });
+  } catch (err) { console.error(err); toast('Something went wrong. Your data is safe.'); }
 }
 
 function onSubmit(e) {
@@ -98,7 +105,15 @@ function onSubmit(e) {
   if (!f) return;
   e.preventDefault();
   const fn = forms[f.dataset.form];
-  try { fn && fn(Object.fromEntries(new FormData(f)), f, ctx()); } catch (err) { console.error(err); toast(err.message || 'Something went wrong.'); }
+  try {
+    const r = fn && fn(Object.fromEntries(new FormData(f)), f, ctx());
+    if (r && r.catch) r.catch(err => { console.error(err); toast(err.message || 'Something went wrong.'); });
+  } catch (err) { console.error(err); toast(err.message || 'Something went wrong.'); }
+}
+
+function onInput(e) {
+  const el = e.target.closest('[data-input]');
+  if (el && actions[el.dataset.input]) actions[el.dataset.input](el, e, ctx());
 }
 
 function onChange(e) {
@@ -118,9 +133,14 @@ export function start() {
   document.addEventListener('click', onClick);
   document.addEventListener('submit', onSubmit);
   document.addEventListener('change', onChange);
+  document.addEventListener('input', onInput);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
   window.addEventListener('hashchange', () => { closeSheet(); render(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkDayRollover(); focus.renderOverlay(); } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { lock.onHide(); return; }
+    lock.onShow(); checkDayRollover(); focus.renderOverlay();
+  });
+  document.addEventListener('p25:unlocked', () => render());
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
   setInterval(checkDayRollover, 60000);
   render();

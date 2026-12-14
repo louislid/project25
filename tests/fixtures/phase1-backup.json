@@ -1,0 +1,263 @@
+{
+  "app": "Project 25",
+  "exportedAt": "2026-12-24T19:00:04.027Z",
+  "schemaVersion": 1,
+  "onboarded": true,
+  "settings": {
+    "name": "Alex",
+    "startDate": "2026-12-14",
+    "targetDate": "2027-07-24",
+    "targetLabel": "25th birthday",
+    "theme": "dark",
+    "currency": "\u00a3",
+    "lowEnergy": false,
+    "dashboardOrder": [
+      "priorities",
+      "countdown",
+      "checkin",
+      "sobriety",
+      "habits",
+      "gym",
+      "mood",
+      "upcoming",
+      "journal",
+      "week",
+      "coach"
+    ],
+    "dashboardHidden": [
+      "coach"
+    ],
+    "lastBackup": "2026-12-24"
+  },
+  "habits": [
+    {
+      "id": "h-gym",
+      "name": "Gym session",
+      "kind": "weekly",
+      "target": 3,
+      "isGym": true,
+      "archived": false,
+      "createdAt": "2026-12-14"
+    },
+    {
+      "id": "h-water",
+      "name": "Drink 2L of water",
+      "kind": "daily",
+      "target": 1,
+      "isGym": false,
+      "archived": false,
+      "createdAt": "2026-12-14"
+    },
+    {
+      "id": "h-bed",
+      "name": "In bed by 23:30",
+      "kind": "daily",
+      "target": 1,
+      "isGym": false,
+      "archived": false,
+      "createdAt": "2026-12-14"
+    }
+  ],
+  "habitLog": {
+    "2026-12-14": [
+      "h-water",
+      "h-gym"
+    ]
+  },
+  "sobriety": [
+    {
+      "id": "alcohol",
+      "name": "Alcohol",
+      "start": "2026-12-14",
+      "weeklySpend": 70,
+      "enabled": true,
+      "setbacks": [
+        {
+          "id": "sb1",
+          "date": "2026-12-20",
+          "trigger": "Work drinks",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "drugs",
+      "name": "Recreational drugs",
+      "start": "2026-12-14",
+      "weeklySpend": 0,
+      "enabled": true,
+      "setbacks": []
+    },
+    {
+      "id": "cannabis",
+      "name": "Cannabis",
+      "start": "2026-12-14",
+      "weeklySpend": 0,
+      "enabled": true,
+      "setbacks": []
+    }
+  ],
+  "tasks": [
+    {
+      "id": "mxn0i8hnkzugy1",
+      "title": "Set up gym membership",
+      "notes": "",
+      "area": "health",
+      "due": "2026-12-14",
+      "estimate": 30,
+      "steps": [
+        {
+          "id": "mxn0i8hnhk4jh2",
+          "text": "Shortlist 2 gyms near the flat",
+          "done": false
+        },
+        {
+          "id": "mxn0i8hnibd0d3",
+          "text": "Visit or book a trial",
+          "done": false
+        },
+        {
+          "id": "mxn0i8hnir2ta4",
+          "text": "Sign up",
+          "done": false
+        }
+      ],
+      "recur": "none",
+      "priority": null,
+      "essential": false,
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-12-14"
+    },
+    {
+      "id": "mxn0i8vrgbwkf5",
+      "title": "Book car MOT",
+      "notes": "",
+      "area": "",
+      "due": "2026-12-15",
+      "estimate": null,
+      "steps": [
+        {
+          "id": "mxn0i9jtakfqy5",
+          "text": "Find garage",
+          "done": true
+        }
+      ],
+      "recur": "none",
+      "priority": null,
+      "essential": false,
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-12-14"
+    },
+    {
+      "id": "mxn0i9s58eb5j5",
+      "title": "Prio A",
+      "notes": "",
+      "area": "",
+      "due": null,
+      "estimate": null,
+      "steps": [],
+      "recur": "none",
+      "priority": "2026-12-14",
+      "essential": false,
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-12-14"
+    },
+    {
+      "id": "mxn0i9sqf3j5t6",
+      "title": "Call the bank",
+      "notes": "",
+      "area": "",
+      "due": null,
+      "estimate": null,
+      "steps": [],
+      "recur": "none",
+      "priority": "2026-12-14",
+      "essential": false,
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-12-14"
+    },
+    {
+      "id": "mxn0i9tch14rh7",
+      "title": "Prio C",
+      "notes": "",
+      "area": "",
+      "due": null,
+      "estimate": null,
+      "steps": [],
+      "recur": "none",
+      "priority": "2026-12-14",
+      "essential": false,
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-12-14"
+    },
+    {
+      "id": "mxn0ibcxl7c0i5",
+      "title": "Laundry",
+      "notes": "",
+      "area": "",
+      "due": "2026-12-21",
+      "estimate": null,
+      "steps": [],
+      "recur": "weekly",
+      "priority": null,
+      "essential": false,
+      "done": false,
+      "doneAt": "2026-12-14",
+      "createdAt": "2026-12-14"
+    }
+  ],
+  "goals": [
+    {
+      "id": "mxn0ijpy29s2s5",
+      "title": "30 days alcohol-free",
+      "area": "",
+      "notes": "",
+      "milestone": "d30",
+      "done": true,
+      "doneAt": "2026-12-14",
+      "createdAt": "2026-12-14",
+      "steps": [
+        {
+          "id": "mxn0ijrlmtlc16",
+          "text": "Tell friends",
+          "done": false
+        }
+      ]
+    }
+  ],
+  "checkins": {
+    "2026-12-14": {
+      "mood": 4,
+      "morning": {
+        "sleep": 4,
+        "mood": null,
+        "commitments": "No alcohol. Gym.",
+        "at": "2026-12-14T08:30:06.030Z"
+      },
+      "evening": {
+        "day": null,
+        "achieved": "",
+        "kept": "partly",
+        "trigger": "",
+        "improve": "",
+        "proud": "Went to the gym",
+        "at": "2026-12-14T08:30:08.917Z"
+      }
+    }
+  },
+  "journal": [
+    {
+      "id": "mxn0ico9mjnbq5",
+      "date": "2026-12-14",
+      "kind": "journal",
+      "text": "First day. Feeling hopeful.",
+      "createdAt": "2026-12-14T08:30:05.481Z",
+      "updatedAt": "2026-12-14T08:30:05.481Z"
+    }
+  ]
+}
