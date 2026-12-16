@@ -16,6 +16,7 @@ export const AREAS = [
 ];
 
 export const DASHBOARD_CARDS = [
+  { id: 'diary', name: 'Diary (plans and appointments)' },
   { id: 'countdown', name: 'Birthday countdown' },
   { id: 'priorities', name: "Today's priorities" },
   { id: 'checkin', name: 'Check-ins' },
@@ -77,6 +78,7 @@ export function defaultState(today) {
     goals: [],
     checkins: {},
     journal: [],
+    events: [],
     moodLog: [],
     workouts: [],
     restDays: [],
@@ -164,6 +166,8 @@ export function normalise(input, today) {
   };
   const known = DASHBOARD_CARDS.map(c => c.id);
   const order = arr(st.dashboardOrder).filter(id => known.includes(id));
+  // v3.1: the diary is the front page, so older saved layouts get it at the top once.
+  if (order.length && !order.includes('diary')) order.unshift('diary');
   settings.dashboardOrder = [...new Set([...order, ...known])];
   settings.dashboardHidden = arr(st.dashboardHidden).filter(id => known.includes(id));
 
@@ -213,6 +217,13 @@ export function normalise(input, today) {
     text: j.text, createdAt: str(j.createdAt), updatedAt: str(j.updatedAt),
   }));
 
+  const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const events = arr(raw.events).filter(e => e && e.id && isKey(e.date) && str(e.title).trim()).map(e => {
+    const time = TIME.test(e.time) ? e.time : '';
+    return { id: String(e.id), title: str(e.title).slice(0, 120), date: e.date, time, end: time && TIME.test(e.end) && e.end > time ? e.end : '',
+      notes: str(e.notes), createdAt: str(e.createdAt), updatedAt: str(e.updatedAt) };
+  });
+
   const moodLog = arr(raw.moodLog).filter(m => m && isKey(m.date) && scale(m.mood)).map(m => ({
     id: String(m.id || uid()), date: m.date, at: iso(m.at, m.date), mood: scale(m.mood),
     energy: scale(m.energy), stress: scale(m.stress), motivation: scale(m.motivation),
@@ -236,7 +247,7 @@ export function normalise(input, today) {
   const restDays = [...new Set(arr(raw.restDays).filter(isKey))].sort();
   const celebrated = [...new Set(arr(raw.celebrated).filter(x => typeof x === 'string'))];
 
-  return { schemaVersion: SCHEMA_VERSION, onboarded: raw.onboarded !== false, settings, habits, habitLog, sobriety, substanceLog, tasks, goals, checkins, journal, moodLog, workouts, restDays, routines, bodyweight, celebrated };
+  return { schemaVersion: SCHEMA_VERSION, onboarded: raw.onboarded !== false, settings, habits, habitLog, sobriety, substanceLog, tasks, goals, checkins, journal, events, moodLog, workouts, restDays, routines, bodyweight, celebrated };
 }
 
 // ---------- Countdown & milestones ----------

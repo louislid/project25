@@ -2,11 +2,12 @@
 
 Private, local-first personal operating system. iPhone-first PWA.
 
-## Architecture (v3.0.0, Phase 3A)
+## Architecture (v3.1.0)
 
 - **Stack:** plain HTML, CSS and JavaScript ES modules. No framework, no build step, no dependencies at runtime. Any static host works.
 - **Data:** one JSON object in `localStorage` under `project25.state.v1`, saved on every change. Coach data (conversations, memories, profile, forget list, spend log, relay settings) is in IndexedDB `project25-coach` (store `kv`, key `coach`). Nothing is sent anywhere unless the coach is switched on. The Content-Security-Policy (`connect-src 'self' https://*.workers.dev`) only allows the app to contact itself and a Cloudflare Worker.
 - **Schema:** `schemaVersion: 2`. `logic.js → migrate()` upgrades older data step by step, then `normalise()` validates and repairs it. Used on load and on restore. Before any upgrade the untouched old data is kept on the device as `project25.pre-migration.v<N>`. Backups are always exported in normalised form.
+- **Diary (v3.1):** `events` array of plans/appointments `{id, title, date, time, end, notes}` (time and end optional, `HH:MM`). Shown by the `diary` card, first on Today. `normalise()` puts `diary` at the top of older saved dashboard layouts once; if the user moves or hides it afterwards that is kept. Not sent to the coach.
 - **Records for Phase 3:** every log is a flat, timestamped record (`date` + ISO `at`): `substanceLog`, `moodLog`, `workouts`, `bodyweight`, `journal`, `checkins`, `habitLog`. `insights.js → timeline({from, to, categories})` returns them as one sorted stream, filterable by category (`habits, mood, substances, gym, journal, goals`) so a future coach can be permission-gated per category.
 - **Safety nets:** corrupt data is moved aside (`project25.corrupt.<time>`), never silently overwritten. Restore keeps the previous data for one-step undo (`project25.state.previous`). Deletes show an Undo toast. A nudge appears on Today if no backup in 14 days.
 - **Offline:** `sw.js` caches the app shell (network-first, cache fallback). **Bump `VERSION` in `sw.js` on every release.**
@@ -68,7 +69,13 @@ tests/           coach.test.mjs (coach + worker), e2e-phase3a.mjs (coach flows, 
 - Coach settings: relay address, device token (create/copy/replace), connection test, explicit switch-on consent, intensity (Gentle/Balanced/Strict), per-category permissions, "what the coach can see" preview, spend summary and warnings, delete chats/memories/all.
 - Backups include coach data without the device token; restore keeps this phone's relay connection.
 
+**Diary (v3.1.0, 16 Dec 2026):**
+- Front page planner: the Diary card is the first thing on Today. Week strip (Mon–Sun) with dots on days that have plans, arrows for previous/next week, tap a day to see it, "Back to today".
+- Add a plan in one sheet: what, day, optional start and end time, optional notes. All-day plans list first, then by time. Tasks due that day show underneath as "Task due".
+- Edit, delete with Undo. Also shown in low-energy mode. Can be hidden or moved in Customise dashboard. Settings › delete one category includes "Diary plans and appointments". Included in backups.
+
 ### Planned
+- Diary: repeating plans (weekly, yearly birthdays), reminders, a full month view, import from Apple Calendar. Not built yet.
 - Finances, career, business projects, life admin with flexible recurrence, Reset (impulse pause) tool.
 - Phase 3B onwards (needs approval): coach actions with permissions and undo, voice notes and live voice, briefings and weekly reviews, event-driven guidance. Not built: no autonomous actions, voice, notifications or background coaching exist yet.
 - Reminders/notifications (would be content-free by default), progress page with richer charts.
@@ -83,14 +90,16 @@ tests/           coach.test.mjs (coach + worker), e2e-phase3a.mjs (coach flows, 
 
 ## Testing
 ```
-npm test                                           # 23 unit tests (logic, coach, Worker relay, no-API-key scan)
+npm test                                           # 24 unit tests (logic, coach, Worker relay, no-API-key scan)
 python3 -m http.server 8125 &
 node tests/e2e.mjs                                 # 22 Phase 1 end-to-end checks
 node tests/e2e-phase2.mjs                          # 24 Phase 2 checks incl. migration, empty states, 320px–1280px layout
 node tests/e2e-phase3a.mjs                         # 13 coach checks (needs no network or API key)
+node tests/e2e-diary.mjs                           # 12 diary checks incl. upgrade of existing data, 320–430px layout
 ```
 
 ## Log
 - **2026-12-14 · v1.0.0** Phase 1 built. 7 unit test groups and 22 E2E checks passing.
 - **2026-12-14 · v2.0.0** Phase 2: sobriety, gym, wellbeing, achievements, app lock, schema v2 with migration. Phase 1 checkpoint: branch `phase1-checkpoint`. 11 unit groups, 22 + 24 E2E checks passing.
 - **2026-12-14 · v3.0.0** Phase 3A: Ask 25 coach foundations (chat, interview, memory, permissions, cost caps) and Cloudflare Worker relay. Architecture approved by Louis 14 Dec. Phase 2 checkpoint: branch `phase2-checkpoint`. 23 unit tests, 22 + 24 + 13 E2E checks passing.
+- **2026-12-16 · v3.1.0** Diary: calendar planner (plans and appointments) as the first card on Today, as Louis asked ("the front page will be a diary", meaning a calendar diary). Nothing removed. 24 unit tests, 22 + 24 + 13 + 12 E2E checks passing (Chromium, iPhone viewports).

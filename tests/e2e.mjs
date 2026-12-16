@@ -233,7 +233,7 @@ await step('settings: theme, hide and reorder dashboard cards persist', async ()
   assert.equal(await p.getAttribute('html', 'data-theme'), 'dark');
   await go('today');
   const order = await p.locator('[data-card]').evaluateAll(els => els.map(e => e.dataset.card));
-  assert.equal(order[0], 'priorities');
+  assert.deepEqual(order.slice(0, 2), ['diary', 'priorities'], 'diary is the front page; priorities moved above countdown');
   assert.ok(!order.includes('coach'));
   await shot('02-today-dark');
 });

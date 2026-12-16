@@ -6,9 +6,10 @@ import * as lock from './lock.js';
 import * as coachDb from '../coach/db.js';
 import { exportable } from '../coach/core.js';
 
-export const APP_VERSION = '3.0.0';
+export const APP_VERSION = '3.1.0';
 
 const CATEGORIES = [
+  ['diary', 'Diary plans and appointments'],
   ['journal', 'Journal entries'],
   ['mood', 'Mood and check-ins'],
   ['substances', 'Substance logs (trackers stay)'],
@@ -72,7 +73,7 @@ export function render(c) {
 
   <section class="card about"><h3>About</h3>
     <p class="small">Project 25 v${APP_VERSION} · Phase 3A</p>
-    <p class="tiny muted">Working now: dashboard, countdown, roadmap and goals, sobriety and substance tracking, gym and bodyweight, habits, tasks, focus timer, check-ins, mood tracking, journal with search, calendar and trends, app lock, backup. Ask 25 coach: chat, onboarding interview, memory, permissions and spend caps (needs your own relay; see Coach settings).<br>
+    <p class="tiny muted">Working now: diary (plans and appointments on the front page), dashboard, countdown, roadmap and goals, sobriety and substance tracking, gym and bodyweight, habits, tasks, focus timer, check-ins, mood tracking, journal with search, calendar and trends, app lock, backup. Ask 25 coach: chat, onboarding interview, memory, permissions and spend caps (needs your own relay; see Coach settings).<br>
     Planned: coach actions, voice, briefings and reviews (Phase 3B onwards, needs your approval) · finances, career, projects, life admin · reminders and deeper analytics.</p>
     <p class="tiny muted">Not a medical or therapy service. If you are struggling, speak to your GP or call Samaritans on 116 123 (free, 24/7).</p>
   </section>`;
@@ -157,6 +158,7 @@ export const actions = {
     const [k, label] = CATEGORIES.find(x => x[0] === el.dataset.cat);
     confirmSheet(`Delete ${label.toLowerCase()}?`, 'This permanently removes them from this device. Everything else stays. Export a backup first if you might want them back.', 'Delete', () => {
       c.update(s => {
+        if (k === 'diary') s.events = [];
         if (k === 'journal') s.journal = [];
         if (k === 'mood') { s.moodLog = []; s.checkins = {}; }
         if (k === 'substances') s.substanceLog = [];

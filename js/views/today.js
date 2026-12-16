@@ -8,6 +8,7 @@ import * as I from '../insights.js';
 import { quickMood } from './journal.js';
 import { logButtons } from './gym.js';
 import { card as coachCard } from './coach.js';
+import { card as diaryCard } from './diary.js';
 
 function header(c) {
   const { s, now } = c;
@@ -22,6 +23,8 @@ function header(c) {
 }
 
 const CARDS = {
+  diary(c) { return diaryCard(c); },
+
   countdown(c) {
     const cd = L.countdown(c.s.settings, c.today);
     const next = L.milestones(c.s.settings, c.today).find(m => !m.reached);
@@ -159,7 +162,7 @@ function lowEnergy(c) {
         : '<p class="empty">Nothing essential. Rest, eat, drink water.</p>'}
       <p class="tiny muted">Showing your top priority and tasks marked essential.</p>
     </section>
-    ${CARDS.sobriety(c)}${CARDS.mood(c)}`;
+    ${CARDS.diary(c)}${CARDS.sobriety(c)}${CARDS.mood(c)}`;
 }
 
 export function render(c) {
