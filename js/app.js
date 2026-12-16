@@ -15,6 +15,7 @@ import * as sobriety from './views/sobriety.js';
 import * as gym from './views/gym.js';
 import * as lock from './views/lock.js';
 import * as coach from './views/coach.js';
+import * as diary from './views/diary.js';
 import * as coachDb from './coach/db.js';
 
 
@@ -26,7 +27,7 @@ const TABS = [
   { id: 'journal', label: 'Journal', icon: 'journal' },
 ];
 const VIEWS = { today, tasks, track, goals, journal, settings, checkin, coach };
-const MODULES = [today, tasks, track, goals, journal, settings, checkin, onboarding, focus, sobriety, gym, lock, coach];
+const MODULES = [diary, today, tasks, track, goals, journal, settings, checkin, onboarding, focus, sobriety, gym, lock, coach];
 
 const actions = { closeSheet, confirmYes: runConfirm, toastUndo: runToastUndo, go: el => go(el.dataset.to) };
 const forms = {};

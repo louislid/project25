@@ -205,11 +205,31 @@ test('normalise: rejects junk, repairs partial data, keeps unknown-free shape', 
   const n = L.normalise({ schemaVersion: 1, settings: { name: 'Louis', theme: 'neon', dashboardOrder: ['mood', 'bogus'] }, tasks: [{ id: 1, title: 'a', due: '2027-02-30' }] }, '2026-12-14');
   assert.equal(n.settings.name, 'Louis');
   assert.equal(n.settings.theme, 'system');
-  assert.equal(n.settings.dashboardOrder[0], 'mood');
+  // Diary is added to the top of older saved layouts once; the rest of the order is kept.
+  assert.equal(n.settings.dashboardOrder[0], 'diary');
+  assert.equal(n.settings.dashboardOrder[1], 'mood');
   assert.equal(n.settings.dashboardOrder.length, L.DASHBOARD_CARDS.length);
   assert.equal(n.tasks[0].due, null);
   // Round trip
   const st = L.defaultState('2026-12-14');
   st.onboarded = true;
   assert.deepEqual(L.normalise(JSON.parse(JSON.stringify(st)), '2026-12-14'), st);
+});
+
+test('diary events: normalised, repaired, order kept once diary exists', () => {
+  const n = L.normalise({ schemaVersion: 2, settings: { dashboardOrder: ['mood', 'diary'] }, events: [
+    { id: 'e1', title: 'Dentist', date: '2026-12-18', time: '09:30', end: '10:00', notes: 'Bring card' },
+    { id: 'e2', title: 'Bad times', date: '2026-12-18', time: '25:00', end: '08:00' },
+    { id: 'e3', title: '', date: '2026-12-18' },
+    { id: 'e4', title: 'No date', date: 'tomorrow' },
+    { id: 'e5', title: 'End before start', date: '2026-12-19', time: '14:00', end: '13:00' },
+  ] }, '2026-12-16');
+  assert.deepEqual(n.events.map(e => e.id), ['e1', 'e2', 'e5']);
+  assert.equal(n.events[0].end, '10:00');
+  assert.equal(n.events[1].time, '');
+  assert.equal(n.events[1].end, '');
+  assert.equal(n.events[2].end, '');
+  assert.deepEqual(n.settings.dashboardOrder.slice(0, 2), ['mood', 'diary'], 'user moved diary: not forced back to top');
+  assert.equal(L.defaultState('2026-12-16').settings.dashboardOrder[0], 'diary');
+  assert.deepEqual(L.normalise({ schemaVersion: 2 }, '2026-12-16').events, []);
 });
